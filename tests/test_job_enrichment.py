@@ -102,3 +102,77 @@ def test_job_without_description_is_not_enriched(tmp_path):
     assert result.ai_tags == []
     assert result.ai_role is None
     assert result.ai_seniority is None
+
+def test_invalid_enrichment_response_not_dict():
+    data = ["Python", "SQL"]
+
+    assert validate_enrichment(data) is False
+
+
+def test_invalid_enrichment_skills_string_not_list():
+    data = {
+        "skills": "Python",
+        "role": "Backend Developer",
+        "seniority": "Junior"
+    }
+
+    assert validate_enrichment(data) is False
+
+
+def test_invalid_enrichment_skills_contains_non_string():
+    data = {
+        "skills": ["Python", 123],
+        "role": "Backend Developer",
+        "seniority": "Junior"
+    }
+
+    assert validate_enrichment(data) is False
+
+
+def test_invalid_enrichment_role_none():
+    data = {
+        "skills": ["Python"],
+        "role": None,
+        "seniority": "Junior"
+    }
+
+    assert validate_enrichment(data) is False
+
+
+def test_invalid_enrichment_role_integer():
+    data = {
+        "skills": ["Python"],
+        "role": 123,
+        "seniority": "Junior"
+    }
+
+    assert validate_enrichment(data) is False
+
+
+def test_invalid_enrichment_seniority_none():
+    data = {
+        "skills": ["Python"],
+        "role": "Backend Developer",
+        "seniority": None
+    }
+
+    assert validate_enrichment(data) is False
+
+
+def test_invalid_enrichment_seniority_integer():
+    data = {
+        "skills": ["Python"],
+        "role": "Backend Developer",
+        "seniority": 123
+    }
+
+    assert validate_enrichment(data) is False
+
+def test_valid_enrichment_unknown_values():
+    data = {
+        "skills": [],
+        "role": "unknown",
+        "seniority": "unknown"
+    }
+
+    assert validate_enrichment(data) is True

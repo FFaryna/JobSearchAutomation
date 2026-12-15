@@ -23,16 +23,15 @@ def create_user_prompt(user_prompt: str, job_description: str) -> str:
 
     return user_prompt
 
-def validate_enrichment(data: dict) -> bool:
+def validate_enrichment(data: dict) -> bool: ##Safeguard to check whether the LLM extracted datapoints contain exact datatypes/useful data
+    if not isinstance(data, dict):
+        return False
 
-    required =[
-        "skills",
-        "role",
-        "seniority"
-    ]
-
-    return all(
-        field in data for field in required
+    return (
+        isinstance(data.get("skills"), list)
+        and all(isinstance(skill, str) for skill in data["skills"])
+        and isinstance(data.get("role"), str)
+        and isinstance(data.get("seniority"), str)
     )
 
 def fallback_llm_output() -> dict[str, object]:
