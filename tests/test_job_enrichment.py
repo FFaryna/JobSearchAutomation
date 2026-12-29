@@ -1,4 +1,4 @@
-from ai.job_enrichment import create_user_prompt, validate_enrichment, fallback_llm_output, enrich_job
+from ai.job_enrichment import create_user_prompt, validate_enrichment, fallback_llm_output, enrich_job, extract_job_metadata
 from models.job import Job
 from databases.enrichment_cache import JobEnrichmentCache
 
@@ -176,3 +176,31 @@ def test_valid_enrichment_unknown_values():
     }
 
     assert validate_enrichment(data) is True
+
+
+def test_extract_metadata_invalid_json(mocker):
+    mock_response = mocker.Mock()
+    mock_response.message.content = "This is not JSON"
+
+    mocker.patch(
+        "ai.job_enrichment.ollama.chat",
+        return_value=mock_response
+    )
+
+    result = extract_job_metadata("user prompt", "system prompt")
+
+    assert result == fallback_llm_output()
+
+def test_extract_metadata_json_not_dict(mocker):
+    mock_response = mocker.Mock()
+    mock_response.message.content = '["Python", "SQL"]'
+
+    mocker.patch(
+        "ai.job_enrichment.ollama.chat",
+        return_value=mock_response
+    )
+
+    result = extract_job_metadata("user prompt", "system prompt")
+
+    assert result == fallback_llm_output()
+
