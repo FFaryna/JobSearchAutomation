@@ -3,7 +3,9 @@ import os
 import json
 import re
 from models.job import Job
+from pathlib import Path
 
+BASE_DIR = Path(__file__).resolve().parent.parent
 DEBUG_MODE = os.getenv("DEBUG_MODE", "false").lower() == "true"
 SOURCE = "remotive.com"
 NOISE_WORDS = {
@@ -120,7 +122,7 @@ def clean_job(job):
 
 def get_remotive_jobs() -> list[Job]:
     if DEBUG_MODE:
-        with open("remotive_raw.json", mode="r", encoding="utf-8") as file:
+        with open(BASE_DIR / "remotive_raw.json", mode="r", encoding="utf-8") as file:
             raw_jobs = json.load(file)
     else:
         raw_jobs = fetch_data()

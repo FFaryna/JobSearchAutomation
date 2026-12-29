@@ -3,8 +3,6 @@ from reports.report_writer import save_report
 
 TOP_OFFERS_COUNTS = 15
 
-is_on = True
-
 def print_pipeline_summary(report):
     print("\n=== PIPELINE SUMMARY ===")
     print(f"Remotive jobs: {report.extraction['remotive']}")
@@ -34,31 +32,41 @@ def print_top_jobs_results(final_jobs_list):
             f"\n"
         )
 
+def ask_for_salary() -> int:
+    while True:
+        raw = input("Provide me with a minimum acceptable salary\n")
+        try:
+            salary = int(raw)
 
-while is_on:
-    user_tags_input = input("Provide me with the list of Tags you want to see within jobs\n")
-    user_tags = clean_input(user_tags_input)
+            if salary > 0:
+                return salary
+            else:
+                print("Salary must be greater than 0")
+                continue
+        except ValueError:
+            print("ERROR: Provided value is not an integer, please correct \n")
 
-    user_keywords_input = input("Provide me with a list of keywords in searched jobs\n")
-    user_keywords = clean_input(user_keywords_input)
+# ======================================================= MAIN PIPELINE =========================================
 
-    try:
-        user_minimumSal = int(input("Provide me with a minimum acceptable salary\n"))
-        is_on = False
-    except ValueError:
-        print("Provided value is not an integer, please correct")
+user_tags_input = input("Provide me with the list of Tags you want to see within jobs\n")
+user_tags = clean_input(user_tags_input)
 
+user_keywords_input = input("Provide me with a list of keywords in searched jobs\n")
+user_keywords = clean_input(user_keywords_input)
 
-
-    final_jobs_list, report = run_pipeline(
-        keywords=user_keywords,
-        tags=user_tags,
-        minimum_sal=user_minimumSal,
-        top_n=TOP_OFFERS_COUNTS)
+user_minimumSal = ask_for_salary()
 
 
-    print_pipeline_summary(report)
-    print_top_jobs_results(final_jobs_list)
 
-    saved_file = save_report(report)
-    print(f"Report saved: {saved_file}")
+final_jobs_list, report = run_pipeline(
+keywords=user_keywords,
+tags=user_tags,
+minimum_sal=user_minimumSal,
+top_n=TOP_OFFERS_COUNTS)
+
+
+print_pipeline_summary(report)
+print_top_jobs_results(final_jobs_list)
+
+saved_file = save_report(report)
+print(f"Report saved: {saved_file}")

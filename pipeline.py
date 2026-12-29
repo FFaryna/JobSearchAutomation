@@ -104,6 +104,9 @@ def filtering_jobs(jobs_list, minimum_sal):
     return filtered_jobs, filtering_report
 
 def role_matches_keywords(job, keywords):
+    if not keywords:
+        return True 
+    
     searchable_role = f"{job.title} {job.ai_role or ''}".lower()
 
     return any(

@@ -1,140 +1,140 @@
 # Job Search Automation
 
-A Python-based job aggregation and ranking system that collects remote job listings from multiple job boards, normalizes their data, enriches job descriptions using a local LLM, and ranks listings against user-defined search criteria.
+A Python-based job search automation tool that aggregates remote job listings from multiple job boards, enriches them using a locally hosted LLM, filters them according to user preferences, and ranks them by relevance.
 
-The project is primarily a portfolio/engineering PoC focused on building a multi-source data pipeline, handling inconsistent job-board data, integrating an LLM into an existing deterministic pipeline, and producing explainable ranking results.
+The project is primarily a portfolio and engineering project focused on building a multi-source data pipeline, integrating an LLM into deterministic processing, and producing explainable ranking results.
 
 ## Current Status
 
-**Current version: PoC**
+**Version: v1.0 – Foundations**
 
-The core pipeline is functional and tested. The project currently integrates RemoteOK and Remotive as job sources and uses a local Ollama model for job-description enrichment.
+The core pipeline is functional and has been tested end to end.
 
-The application should be considered a **proof of concept rather than a production-grade job search engine**. Job availability, metadata quality, salary formats, and coverage depend on the external APIs **with limited data**
+The application currently integrates:
+- RemoteOK API
+- Remotive API
+- Local Ollama inference using `llama3.2`
+- SQLite-based enrichment caching
+- Deterministic filtering and ranking
+- JSON pipeline reporting
+
+This project is a proof of concept rather than a production-grade job search engine. Job availability, metadata quality, salary formats, and coverage depend on the external APIs.
 
 ## Features
 
-* **Multi-source job aggregation**
-
-  * RemoteOK API
-  * Remotive API
-
-* **Data normalization**
-
-  * Converts different API response formats into a common `Job` data model.
-  * Normalizes fields such as title, company, description, skills, salary and publication date.
-
-* **Deduplication**
-
-  * Detects duplicate listings using job title and company.
-  * Retains the higher-quality representation when duplicates are found.
-
-* **Deterministic filtering**
-
-  * Filters listings using minimum salary and role criteria before ranking.
-
-* **LLM-based job enrichment**
-
-  * Uses a local Ollama model (`llama3.2`) to extract:
-
-    * normalized role
-    * seniority
-    * relevant technical/professional skills
-  * Uses structured JSON output and validation.
-  * Falls back safely when the LLM returns invalid data or an error occurs.
-
-* **LLM enrichment caching**
-
-  * Stores previous enrichment results in SQLite.
-  * Avoids repeatedly processing the same job descriptions.
-  * Tracks cache hits and LLM calls during pipeline execution.
-
-* **Deterministic ranking**
-
-  * Scores jobs according to:
-
-    * role/keyword relevance
-    * requested skill matches
-    * salary
-  * Produces a score breakdown for debugging and analysis.
-
-* **Pipeline reporting**
-
-  * Records extraction, deduplication, filtering, enrichment, role-filtering and scoring statistics.
-  * Saves pipeline run reports as JSON.
-
-
-===== [To-be done] ====
-* **Streamlit interface**
-
-  * Provides a graphical interface for entering search criteria.
-  * Displays ranked jobs, enriched information and links to the original vacancies.
+- **Multi-source job aggregation** – retrieves job listings from RemoteOK and Remotive APIs.
+- **Data normalization** – converts source-specific data into a common `Job` structure.
+- **Deduplication** – identifies and removes duplicate job listings.
+- **AI-powered enrichment** – uses Ollama to extract skills, job roles, and seniority levels from job descriptions.
+- **Enrichment validation** – validates structured LLM responses and provides fallback data when responses are invalid or unavailable.
+- **Enrichment caching** – stores AI-generated metadata in SQLite to avoid unnecessary repeated LLM calls.
+- **Job filtering** – filters listings based on user-defined tags, role keywords, and minimum salary.
+- **Relevance scoring** – applies deterministic Python-based scoring to rank matching jobs.
+- **JSON reporting** – exports pipeline execution results and statistics to timestamped JSON files.
+- **Automated testing** – includes tests for data processing, enrichment validation, caching, and pipeline functionality.
 
 ## Architecture
 
-The project follows a staged processing pipeline:
+The application follows an Extract–Transform–Enrich–Filter–Rank pipeline:
 
-```text
-Job Board APIs
-      ↓
-Extract
-      ↓
-Normalize
-      ↓
-Deduplicate
-      ↓
-Filter
-      ↓
-LLM Enrichment
-      ↓
-Role Eligibility
-      ↓
-Score
-      ↓
-Sort & Select
-      ↓
-CLI / Streamlit [to be completed]
-```
+1. **Extract** – retrieves job listings from RemoteOK and Remotive APIs.
+2. **Normalize** – converts source-specific data into a common `Job` structure.
+3. **Deduplicate** – identifies and removes duplicate listings.
+4. **AI Enrichment** – extracts structured metadata (skills, role, seniority) using Ollama. Results are cached in SQLite.
+5. **Filter** – removes listings that do not match user-defined criteria.
+6. **Score** – calculates job relevance using deterministic Python logic.
+7. **Sort & Select** – ranks results and selects the highest-scoring matches.
+8. **Report** – saves pipeline execution details and statistics as JSON files in `debug_runs/`.
 
 The LLM is intentionally used as an enrichment layer rather than as the entire search engine. Source data and deterministic processing remain responsible for the core pipeline behaviour.
 
-## Job Model
+## Technology Stack
 
-All job-board responses are converted into a common `Job` dataclass:
+- **Python** – application logic and data processing.
+- **Requests** – API communication.
+- **Ollama** – local LLM inference.
+- **SQLite** – persistent enrichment cache.
+- **Pytest** – automated testing.
 
-```python
-@dataclass
-class Job:
-    title: str
-    company: str
-    source: str
-    url: str
+## Installation
 
-    description: str | None = None
-    tags: list[str] = field(default_factory=list)
+Clone the repository:
 
-    salary_min: int | None = None
-    salary_max: int | None = None
-    date_posted: str | None = None
-
-    ai_tags: list[str] = field(default_factory=list)
-    ai_role: str | None = None
-    ai_seniority: str | None = None
-
-    score: float = 0
+```bash
+git clone https://github.com/FFaryna/JobSearchAutomation.git
+cd JobSearchAutomation
 ```
 
-This allows the rest of the pipeline to operate independently of the individual source schemas.
+Create and activate a virtual environment.
+
+**Windows:**
+
+```powershell
+python -m venv .venv
+.venv\Scripts\Activate.ps1
+```
+
+**Linux / macOS:**
+
+```bash
+python -m venv .venv
+source .venv/bin/activate
+```
+
+Install dependencies:
+
+```bash
+pip install -r requirements.txt
+```
+
+## AI Setup
+
+The project uses Ollama to run a local language model.
+
+1. Install [Ollama](https://ollama.com/).
+2. Download the model:
+
+```bash
+ollama pull llama3.2
+```
+
+3. Make sure the Ollama service is running before launching the application.
+
+## Usage
+
+Start the application:
+
+```bash
+python main.py
+```
+
+The application prompts the user for:
+
+- **Tags** – technical skills or technologies of interest (e.g. Python, SQL, UiPath).
+- **Keywords** – desired job roles or relevant terms (e.g. RPA, Automation, Development).
+- **Minimum salary** – minimum acceptable salary.
+
+The pipeline then retrieves, processes, enriches, filters, and ranks available listings.
+
+Pipeline execution reports are saved as timestamped JSON files in the `debug_runs/` directory.
+
+## Job Model
+
+All job-board responses are converted into a common `Job` dataclass. This allows the rest of the pipeline to operate independently of individual source schemas.
+
+The model includes fields for:
+
+- Job title, company, source, and URL
+- Description and source tags
+- Salary information and publication date
+- AI-extracted skills, role, and seniority
+- Relevance score
 
 ## LLM Enrichment
 
 Job descriptions are processed using a locally hosted Ollama model.
 
-Current model:
-
-```text
-llama3.2
-```
+**Current model:** `llama3.2`
 
 The LLM extracts:
 
@@ -144,18 +144,16 @@ seniority
 skills
 ```
 
-The prompts explicitly instruct the model to focus on the advertised vacancy rather than unrelated technologies or company-wide technology catalogues.
+The enrichment layer implements:
 
-The enrichment layer also implements:
+- Prompt templates stored as separate Markdown files
+- Structured JSON output
+- Response validation
+- Fallback output for invalid responses or errors
+- SQLite caching
+- Cache hit/miss tracking
 
-* prompt templates stored as separate Markdown files
-* JSON response enforcement
-* response validation
-* fallback output
-* SQLite caching
-* cache hit/miss tracking
-
-Example enrichment:
+Example enrichment output:
 
 ```json
 {
@@ -171,6 +169,8 @@ Example enrichment:
 }
 ```
 
+The prompts instruct the model to focus on the advertised vacancy rather than unrelated technologies or company-wide technology catalogues.
+
 ## Ranking
 
 The current ranking model is intentionally deterministic.
@@ -179,26 +179,19 @@ A job can receive points for:
 
 ### Role relevance
 
-Role/keyword relevance is based on the role information available to the pipeline.
+Role and keyword relevance is evaluated using the available job title and AI-extracted role information.
 
 ### Skill relevance
 
-Requested skills are compared against the normalized source tags and AI-extracted skills.
+Requested skills are compared against source tags and AI-extracted skills.
 
 ### Salary
 
-Jobs can receive additional points when the available minimum salary exceeds the user's minimum salary threshold.
+Jobs can receive additional points when the available minimum salary meets or exceeds the user's salary threshold.
 
-The system also produces a score breakdown, for example:
+The system also produces a score breakdown for debugging and analysis.
 
-```json
-{
-    "keyword_role": 1.5,
-    "tags": 4,
-    "salary": 2,
-    "total": 7.5
-}
-```
+The LLM enriches job metadata; it does not make the final ranking decisions.
 
 ## Caching
 
@@ -208,93 +201,102 @@ LLM enrichment results are stored in:
 databases/job_cache.db
 ```
 
-The cache uses the source and job URL as the identifier:
+The cache avoids repeatedly processing previously enriched jobs.
 
-```text
-source:url
-```
-
-This means repeated pipeline executions do not need to re-run the LLM for previously enriched jobs.
-
-## Testing
-
-The project contains automated tests covering:
-
-* `Job` model behaviour
-* salary parsing
-* enrichment validation
-* LLM fallback behaviour
-* enrichment caching
-* pipeline scoring
-
-Run the tests with:
-
-```bash
-pytest
-```
-
-The tests are intended to protect deterministic pipeline behaviour while the LLM layer is isolated through mocking where appropriate.
-
-## Running the CLI
-
-Install dependencies:
-
-```bash
-pip install -r requirements.txt
-```
-
-Run:
-
-```bash
-python main.py
-```
-
-The CLI asks for:
-
-```text
-Tags
-Keywords
-Minimum salary
-```
-
-and returns the highest-ranked jobs together with their scores and enrichment data.
-
-## Debug Mode
-
-The scrapers support a `DEBUG_MODE` environment variable.
-
-When enabled, the application can use locally stored JSON responses instead of making API requests.
-
-Example:
-
-```bash
-DEBUG_MODE=true
-```
-
-This is useful for:
-
-* repeatable tests
-* debugging pipeline behaviour
-* development without repeatedly querying external APIs
+Cache statistics are included in pipeline execution reports.
 
 ## Reports
 
-Each pipeline execution can generate a JSON report containing information about:
+Each pipeline execution generates a JSON report containing information about:
 
-```text
-Extraction
-Deduplication
-Filtering
-AI enrichment
-Role filtering
-Scoring
-```
+- Extraction
+- Deduplication
+- Filtering
+- AI enrichment
+- Role filtering
+- Scoring
 
 This makes it possible to inspect how the candidate pool changes throughout the pipeline.
 
+## Running Tests
+
+Run the automated test suite:
+
+```bash
+python -m pytest
+```
+
+The tests cover:
+
+- `Job` model behaviour
+- Salary parsing
+- Enrichment response validation
+- LLM fallback behaviour
+- Enrichment cache hit/miss behaviour
+- Pipeline functionality and scoring
+
+The LLM layer is isolated through mocking where appropriate, allowing tests to run without making live LLM requests.
+
+## Debug Mode
+
+The application supports a `DEBUG_MODE` environment variable.
+
+When enabled, the scrapers use locally stored JSON fixtures instead of making live API requests.
+
+**PowerShell:**
+
+```powershell
+$env:DEBUG_MODE = "true"
+```
+
+**Linux / macOS:**
+
+```bash
+export DEBUG_MODE=true
+```
+
+Set `DEBUG_MODE` to `false` or unset it to use live API requests.
+
+The JSON fixtures are stored in the project root.
+
+Debug mode is useful for repeatable development and testing without repeatedly querying external APIs.
+
+## Project Structure
+
+```text
+JobSearchAutomation/
+├── ai/
+│   ├── prompts/
+│   │   └── job_enrichment/
+│   │       ├── system.md
+│   │       └── user.md
+│   └── job_enrichment.py
+├── databases/
+│   └── enrichment_cache.py
+├── models/
+│   ├── cached_enrichment.py
+│   ├── job.py
+│   └── pipeline_run_report.py
+├── reports/
+│   └── report_writer.py
+├── scrapers/
+│   ├── remoteok_scraper.py
+│   └── remotivecom_scraper.py
+├── tests/
+│   ├── test_enrichment_cache.py
+│   ├── test_job.py
+│   ├── test_job_enrichment.py
+│   ├── test_pipeline.py
+│   └── test_salary.py
+├── main.py
+├── pipeline.py
+├── requirements.txt
+└── README.md
+```
+
 ## Current Limitations
 
-This is a PoC and has several known limitations.
+This project is a proof of concept and has several known limitations.
 
 ### Source coverage
 
@@ -302,24 +304,23 @@ The system only knows about jobs returned by the configured APIs. A missing resu
 
 ### Source data quality
 
-Job boards provide inconsistent and sometimes low-quality data. Some listings may contain:
-
-* generic titles
-* incomplete descriptions
-* malformed metadata
-* duplicated content
-* placeholder text
-* irrelevant or noisy descriptions
+Job boards provide inconsistent and sometimes low-quality data. Listings may contain:
+- Generic titles
+- Incomplete descriptions
+- Malformed metadata
+- Duplicated content
+- Placeholder text
+- Irrelevant or noisy descriptions
 
 The pipeline therefore depends heavily on source quality.
 
 ### Salary normalization
 
-Salary information is not yet fully standardized across providers, currencies and salary periods.
+Salary information is not fully standardized across providers, currencies, and salary periods.
 
 ### Location
 
-Location-based filtering is not yet implemented as a first-class user constraint.
+Location-based filtering is not currently implemented as a first-class user constraint.
 
 ### LLM reliability
 
@@ -327,11 +328,9 @@ LLM enrichment is useful for normalization but is not treated as an unquestionab
 
 ### Search relevance
 
-The current ranking model is deliberately simple and deterministic. It is intended to demonstrate the pipeline rather than compete with large commercial job-search platforms.
+The current ranking model is deliberately simple and deterministic. It demonstrates the processing pipeline rather than competing with large commercial job-search platforms.
 
 ## Design Principles
-
-Several design principles guide the project:
 
 ### Separate data collection from processing
 
@@ -353,38 +352,34 @@ Missing or uncertain information should remain unknown rather than being fabrica
 
 Each major processing stage produces statistics that can be inspected through the pipeline report.
 
-## Possible Future Improvements
+## Future Improvements
 
-Potential future extensions include:
+Potential extensions include:
 
-* additional job-board integrations
-* location and work-authorization filtering
-* improved salary normalization across currencies and periods
-* stronger job-quality validation
-* improved role normalization
-* better ranking and explainability
-* richer Streamlit UI
-* additional automated tests
-* CV-based job matching
-* deployment of the Streamlit application
+- Additional job-board integrations
+- Improved salary normalization across currencies and periods
+- More advanced job relevance scoring
+- Location and work-authorization filtering
+- CV-based job matching
+- A graphical user interface
+- Improved role normalization and job-quality validation
 
 ## Purpose
 
 This project is primarily a portfolio and engineering project.
 
-The goal is to demonstrate practical experience with:
+It demonstrates practical experience with:
 
-* Python application architecture
-* REST API integration
-* data normalization
-* deduplication
-* deterministic filtering and ranking
-* LLM integration
-* prompt engineering
-* structured LLM output validation
-* SQLite caching
-* automated testing
-* debugging and pipeline observability
-* Streamlit application development
+- Python application architecture
+- REST API integration
+- Data normalization and deduplication
+- Deterministic filtering and ranking
+- LLM integration and prompt engineering
+- Structured LLM output validation
+- SQLite caching
+- Automated testing
+- Debugging and pipeline observability
 
-The project deliberately documents its limitations rather than presenting the PoC as a production-quality replacement for large-scale job platforms.
+The project deliberately documents its limitations rather than presenting the proof of concept as a production-quality replacement for large-scale job platforms.
+
+Please respect the terms of service and usage policies of the external job board APIs.
