@@ -1,9 +1,11 @@
 import requests, os, json
 from models.job import Job
+from pathlib import Path
+
 
 SOURCE_NAME = "remoteok"
 DEBUG_MODE = os.getenv("DEBUG_MODE", "false").lower() == "true"
-
+BASE_DIR = Path(__file__).resolve().parent.parent
 
 def fetch_data() -> list[dict]:
     url = "https://remoteok.com/api"
@@ -55,7 +57,7 @@ def normalize_job(job: dict) -> Job:
 
 def get_remoteok_jobs() -> list[Job]:
     if DEBUG_MODE:
-        with open("remoteok_scraper.json", mode="r", encoding="utf-8") as file:
+        with open(BASE_DIR / "remoteok_raw.json", mode="r", encoding="utf-8") as file:
             raw_jobs = json.load(file)
     else:
         raw_jobs = fetch_data()
