@@ -1,116 +1,181 @@
-## Current version
-
-v1.0 - Stable job aggregation and ranking pipeline
-
-Implemented:
-- Multiple API sources
-- Data normalization
-- Deduplication
-- Filtering
-- Scoring
-- Automated tests
-
-Next:
-- v1.5: LLM-based job enrichment, improved ranking scoring
-
-
-
 # Job Search Automation
-A Python-based job search automation tool that aggregates remote job listings from multiple job boards, filters them based on your preferences, and ranks them by relevance.
 
-# Features
-- Multi-source scraping: Aggregates job listings from RemoteOK and Remotive APIs [extensions as needed]
-- Smart filtering: Filter jobs by keywords, tags, and minimum salary [to be improved as well, just proof of concept]
-- Intelligent ranking: Scores jobs based on relevance to your criteria with source-weighted scoring [Implement AI to help with scoring]
-- Deduplication: Removes duplicate job listings across sources and keeps the highest quality version
-- User-friendly interface: Interactive command-line interface to specify your job search preferences [Proper UI tbd]
+A Python-based job search automation tool that aggregates remote job listings from multiple job boards, enriches them using a locally hosted LLM, filters them according to user preferences, and ranks them by relevance.
 
-# How It Works
-The application follows a 5-step pipeline:
+## Features
 
-- Extract: Fetches job data from RemoteOK and Remotive APIs
-- Deduplicate: Identifies and removes duplicate job listings, keeping the highest quality version
-- Filter: Narrows down results based on keywords, tags, and minimum salary requirements
-- Score: Ranks filtered jobs based on relevance to your criteria
-- Sort & Select: Returns the top N matching job listings
+- **Multi-source job aggregation** – retrieves job listings from RemoteOK and Remotive APIs.
+- **Data normalization** – converts source-specific data into a common `Job` structure.
+- **Deduplication** – identifies and removes duplicate job listings across sources.
+- **AI-powered enrichment** – uses Ollama to extract skills, job roles, and seniority levels from job descriptions.
+- **Enrichment caching** – stores AI-generated metadata in SQLite to avoid unnecessary repeated LLM calls.
+- **Job filtering** – filters listings based on user-defined tags, role keywords, and minimum salary.
+- **Relevance scoring** – applies deterministic Python-based scoring to rank matching jobs.
+- **JSON reporting** – exports pipeline execution results and statistics to timestamped JSON files.
+- **Automated testing** – includes tests for data processing, enrichment validation, caching, and pipeline functionality.
 
+## Architecture
 
-# Installation
+The application follows an Extract–Transform–Enrich–Filter–Rank pipeline:
+
+1. **Extract** – retrieves job listings from RemoteOK and Remotive APIs.
+2. **Normalize** – converts source-specific data into a common `Job` structure.
+3. **Deduplicate** – identifies and removes duplicate listings.
+4. **AI Enrichment** – extracts structured metadata (skills, role, seniority) using Ollama. Results are cached in SQLite.
+5. **Filter** – removes listings that do not match user-defined criteria.
+6. **Score** – calculates job relevance using deterministic Python logic.
+7. **Sort & Select** – ranks results and selects the highest-scoring matches.
+8. **Report** – saves pipeline execution details and statistics as JSON files in `debug_runs/`.
+
+## Technology Stack
+
+- **Python** – application logic and data processing.
+- **Requests** – API communication.
+- **Ollama** – local LLM inference.
+- **SQLite** – persistent enrichment cache.
+- **Pytest** – automated testing.
+
+## Installation
+
 Clone the repository:
 
-git clone <repository-url>
-
+```bash
+git clone https://github.com/FFaryna/JobSearchAutomation.git
 cd JobSearchAutomation
+```
 
-## Install dependencies:
+Create and activate a virtual environment.
 
+**Windows:**
+
+```powershell
+python -m venv .venv
+.venv\Scripts\Activate.ps1
+```
+
+**Linux / macOS:**
+
+```bash
+python -m venv .venv
+source .venv/bin/activate
+```
+
+Install dependencies:
+
+```bash
 pip install -r requirements.txt
+```
 
-Usage
+## AI Setup
 
-Run the application:
+The project uses Ollama to run a local language model.
 
+1. Install [Ollama](https://ollama.com/).
+2. Download the model:
+
+```bash
+ollama pull llama3.2
+```
+
+3. Make sure the Ollama service is running before launching the application.
+
+## Usage
+
+Start the application:
+
+```bash
 python main.py
+```
 
-The program will prompt you for:
+The application prompts the user for:
 
-- Tags: Technical skills/technologies you're interested in (e.g., "Python React AWS")
-- Keywords: Job title keywords to search for (e.g., "backend developer")
-- Minimum Salary: The lowest acceptable salary in your preferred currency
+- **Tags** – technical skills or technologies of interest (e.g. Python, SQL, UiPath).
+- **Keywords** – desired job roles (e.g. RPA Developer, Automation Engineer).
+- **Minimum salary** – minimum acceptable salary.
 
-The application will then display the top 15 job matches with:
+The pipeline then retrieves, processes, enriches, filters, and ranks available listings.
 
-- Position title
-- Company name
-- Minimum salary
-- Job listing URL
-- Example
-- Provide me with the list of Tags you want to see within jobs: python, django, postgresql
-- Provide me with a list of keywords in searched jobs: backend developer
-- Provide me with a minimum acceptable salary: 50000
+Pipeline execution reports are saved as timestamped JSON files in the `debug_runs/` directory.
 
-These are top jobs found:
+## Running Tests
 
-* Senior Backend Developer | TechCorp | 75000.0 | https://remoteok.com/j/...
-* Full-Stack Developer | StartupXYZ | 60000.0 | https://remotive.com/j/...
-* Project Structure
-* main.py: Entry point for the application
-* pipeline.py: Core data processing pipeline (filtering, scoring, ranking)
-* remoteok_scraper.py: Scraper for RemoteOK API
-* remotivecom_scraper.py: Scraper for Remotive.com API
+Run the automated test suite:
 
-Configuration
-* Environment Variables
-* DEBUG_MODE: Set to true to use local JSON file instead of API calls (useful for testing)
+```bash
+python -m pytest
+```
 
-Adjustable Parameters
+## Debug Mode
 
-In main.py:
+The application supports a debug mode that uses local JSON fixtures instead of making live API requests.
 
-* TOP_OFFERS_COUNTS: Number of top results to display (default: 15) [could be moved to config]
+**PowerShell:**
 
-In pipeline.py:
+```powershell
+$env:DEBUG_MODE = "true"
+```
 
-* SOURCE_WEIGHTS: Scoring weights for different job sources (default: RemoteOK=1.0, Remotive=0.7) ##To be changed lated
-* TOP_VALUES: Used internally for ranking (default: 10)
+**Linux / macOS:**
 
-# Requirements
-See requirements.txt for all dependencies. Main dependencies include:
+```bash
+export DEBUG_MODE=true
+```
 
-requests: For API calls to job boards
+Set `DEBUG_MODE` to `false` or unset it to use live API requests.
 
+The JSON fixtures are stored in the project root.
 
-# Contributing
+## Project Structure
 
-Contributions are welcome! Please feel free to submit pull requests with improvements.
+```text
+JobSearchAutomation/
+│
+├── ai/
+│   ├── prompts/
+│   │   └── job_enrichment/
+│   │       ├── system.md
+│   │       └── user.md
+│   └── job_enrichment.py
+│
+├── databases/
+│   └── enrichment_cache.py
+│
+├── models/
+│   ├── cached_enrichment.py
+│   ├── job.py
+│   └── pipeline_run_report.py
+│
+├── reports/
+│   └── report_writer.py
+│
+├── scrapers/
+│   ├── remoteok_scraper.py
+│   └── remotivecom_scraper.py
+│
+├── tests/
+│   ├── test_enrichment_cache.py
+│   ├── test_job.py
+│   ├── test_job_enrichment.py
+│   ├── test_pipeline.py
+│   └── test_salary.py
+│
+├── main.py
+├── pipeline.py
+├── requirements.txt
+└── README.md
+```
 
-# Extensions for future versions:
-- Implement AI to analyse unstructured data from scrapers and create tags/descriptions for useful scoring system
-  - refine scoring
-- Allow user to upload CV, scrape data, let AI match jobs -> later version
-- Create UI/explore streamlit
+## Future Improvements
 
-# Note
+Potential extensions:
 
-This tool respects the terms of service of the job board APIs. Please ensure you comply with their usage policies when running this application.
-The project is used to practice and refine skills obtained through structured course and play around with new concepts 
+- Improve salary normalization across different formats and currencies.
+- Refine job relevance scoring.
+- Introduce CV-based job matching.
+- Explore a graphical user interface.
+
+## Disclaimer
+
+This project was developed as a learning and portfolio project to practise Python development, API integration, data processing, automated testing, and local LLM integration.
+
+Please respect the terms of service and usage policies of the external job board APIs.
